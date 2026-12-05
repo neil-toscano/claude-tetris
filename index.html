@@ -4,9 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Claude Tetris</title>
+  <script>
+    // Aplica el tema guardado antes de pintar para evitar parpadeo
+    if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
+  </script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <button id="theme-toggle" class="theme-toggle" title="Cambiar tema" aria-label="Cambiar tema"></button>
   <h1 class="title">Claude Tetris</h1>
   <div class="wrapper">
     <div class="game-container">

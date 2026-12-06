@@ -13,7 +13,19 @@ const COLORS = [
   '#e57373', // Z - red
   '#7986cb', // J - indigo
   '#ffb74d', // L - orange
+  '#f06292', // + - pink
+  '#4db6ac', // U - teal
+  '#dce775', // Y - lime
+  '#ffc107', // 1×1 - recompensa (dorado)
+  '#90a4ae', // 3×3 hueca - reto (gris)
 ];
+
+const STANDARD_TYPES = [1, 2, 3, 4, 5, 6, 7];
+const PENTO_TYPES = [8, 9, 10];
+const SINGLE_TYPE = 11;
+const HOLLOW_TYPE = 12;
+const PENTO_CHANCE = 0.08;  // probabilidad de pentominó (+, U, Y)
+const HOLLOW_CHANCE = 0.03; // probabilidad de la 3×3 hueca (reto)
 
 const PIECES = [
   null,
@@ -24,6 +36,11 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[0,8,0],[8,8,8],[0,8,0]],                  // + (pentominó)
+  [[9,0,9],[9,9,9],[0,0,0]],                  // U (pentominó)
+  [[0,0,0,0],[10,10,10,10],[0,10,0,0],[0,0,0,0]], // Y (pentominó)
+  [[11]],                                      // 1×1 (recompensa tras Tetris)
+  [[12,12,12],[12,0,12],[12,12,12]],          // 3×3 hueca (reto)
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -43,14 +60,26 @@ const themeBtn = document.getElementById('theme-toggle');
 
 let gridColor = '#22222e';
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, rewardPending;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const roll = Math.random();
+  let type;
+  if (roll < HOLLOW_CHANCE) type = HOLLOW_TYPE;
+  else if (roll < HOLLOW_CHANCE + PENTO_CHANCE) type = pick(PENTO_TYPES);
+  else type = pick(STANDARD_TYPES);
+  return createPiece(type);
+}
+
+function createPiece(type) {
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -106,6 +135,7 @@ function clearLines() {
       r++;
     }
   }
+  if (cleared >= 4) rewardPending = true;
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
@@ -146,7 +176,13 @@ function lockPiece() {
 
 function spawn() {
   current = next;
-  next = randomPiece();
+  if (rewardPending) {
+    // recompensa por Tetris: la siguiente pieza es un bloque 1×1
+    next = createPiece(SINGLE_TYPE);
+    rewardPending = false;
+  } else {
+    next = randomPiece();
+  }
   if (collide(current.shape, current.x, current.y)) {
     endGame();
   }
@@ -266,6 +302,7 @@ function init() {
   level = 1;
   paused = false;
   gameOver = false;
+  rewardPending = false;
   dropInterval = 1000;
   dropAccum = 0;
   lastTime = performance.now();
